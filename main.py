@@ -64,7 +64,13 @@ def _ingest(batch):
     for bar in batch["bars"]:
         symbol = bar["symbol"]
         close = float(int(bar["c"]))
-        closes.setdefault(symbol, []).append(close)
+        series = closes.setdefault(symbol, [])
+        series.append(close)
+        # Bound memory on long replays: strategy needs at most the
+        # last 25 closes (24-bar vol) plus probe lookback, so keeping
+        # 256 is far beyond need and changes no decision.
+        if len(series) > 256:
+            del series[:-256]
         if symbol in ema_fast:
             ema_fast[symbol] += (2.0 / 9.0) * (close - ema_fast[symbol])
             ema_slow[symbol] += (2.0 / 31.0) * (close - ema_slow[symbol])
