@@ -49,6 +49,7 @@ FILLER_NOTIONAL = 120_000_000  # 120 USDC
 FILLER_PACE_TARGET = 11
 FILLER_SYMBOLS = ("SOL", "WETH", "JITOSOL")
 LAST_ORDER_BAR = 70
+MAX_HISTORY = 256  # cap on stored closes per symbol (bounds memory)
 
 closes = {}           # symbol -> list of close prices (float, raw units)
 ema_fast = {}         # symbol -> EMA8 of close
@@ -69,8 +70,8 @@ def _ingest(batch):
         # Bound memory on long replays: strategy needs at most the
         # last 25 closes (24-bar vol) plus probe lookback, so keeping
         # 256 is far beyond need and changes no decision.
-        if len(series) > 256:
-            del series[:-256]
+        if len(series) > MAX_HISTORY:
+            del series[:-MAX_HISTORY]
         if symbol in ema_fast:
             ema_fast[symbol] += (2.0 / 9.0) * (close - ema_fast[symbol])
             ema_slow[symbol] += (2.0 / 31.0) * (close - ema_slow[symbol])
